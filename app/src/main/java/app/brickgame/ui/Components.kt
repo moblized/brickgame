@@ -48,20 +48,41 @@ fun DecorCircles(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun TopBar(title: String, onBack: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-        Box(
-            Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(Palette.Card)
-                .clickable(role = Role.Button, onClickLabel = "Back", onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(R.drawable.ic_back), contentDescription = "Back", tint = Palette.Value)
-        }
+fun TopBar(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp),
+    ) {
+        CircleIconButton(R.drawable.ic_back, "Back", onBack)
         Spacer(Modifier.width(16.dp))
-        Text(title, color = Palette.Value, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = Palette.Value, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        actions()
+    }
+}
+
+@Composable
+fun CircleIconButton(
+    @DrawableRes icon: Int,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Box(
+        modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(Palette.Card)
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = description, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painterResource(icon),
+            contentDescription = description,
+            tint = if (enabled) Palette.Value else Palette.Label.copy(alpha = 0.35f),
+        )
     }
 }
 

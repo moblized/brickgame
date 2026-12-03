@@ -22,12 +22,15 @@ object World {
     const val BALL_R = 15f
     const val PADDLE_W = 220f
     const val PADDLE_H = 22f
-    const val PADDLE_FROM_BOTTOM = 60f
+    /** The paddle sits this far above the bottom, leaving a strip below it for your thumb. */
+    const val PADDLE_FROM_BOTTOM = 220f
+    /** Top of the thumb strip, measured down from the paddle's centre. */
+    const val THUMB_ZONE_GAP = 45f
     const val CAPSULE_W = 72f
     const val CAPSULE_H = 34f
     const val MAX_LIVES = 3
     const val MIN_HEIGHT = 1000f
-    const val MAX_HEIGHT = 1600f
+    const val MAX_HEIGHT = 1800f
 }
 
 enum class Phase { READY, PLAYING, LEVEL_CLEAR, GAME_OVER }

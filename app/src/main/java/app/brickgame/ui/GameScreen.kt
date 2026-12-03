@@ -90,7 +90,28 @@ fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
                 .systemBarsPadding()
                 .padding(horizontal = 20.dp),
         ) {
-            TopBar("Bricks", onBack)
+            TopBar("Bricks", onBack) {
+                // Pause and Start over live up here, out of the way of your thumb.
+                CircleIconButton(
+                    icon = if (hud.paused) R.drawable.ic_play else R.drawable.ic_pause,
+                    description = if (hud.paused) "Resume" else "Pause",
+                    onClick = vm::togglePause,
+                    enabled = hud.phase == Phase.PLAYING,
+                )
+                Spacer(Modifier.width(10.dp))
+                CircleIconButton(
+                    icon = R.drawable.ic_restart,
+                    description = "Start over",
+                    onClick = {
+                        if (vm.hasProgress()) {
+                            if (hud.phase == Phase.PLAYING && !hud.paused) vm.togglePause()
+                            confirmRestart = true
+                        } else {
+                            vm.startNewGame()
+                        }
+                    },
+                )
+            }
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatCard("Score", hud.score.toString(), Modifier.weight(1f))
@@ -102,38 +123,15 @@ fun GameScreen(vm: GameViewModel, onBack: () -> Unit) {
                 Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.BottomCenter,
             ) {
-                // Never squatter than 1:1.05 or taller than 1:1.5, so the game feels the same on every phone.
+                // The board runs down to the bottom of the screen; never squatter than 1:1.05 or taller
+                // than 1:1.8, so the game feels the same on every phone.
                 val w = minOf(maxWidth, maxHeight / 1.05f)
-                val h = minOf(maxHeight, w * 1.5f)
+                val h = minOf(maxHeight, w * 1.8f)
                 GameBoard(vm, Modifier.size(w, h))
             }
-            Spacer(Modifier.height(16.dp))
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-            ) {
-                PillButton(
-                    text = if (hud.paused) "Resume" else "Pause",
-                    icon = if (hud.paused) R.drawable.ic_play else R.drawable.ic_pause,
-                    enabled = hud.phase == Phase.PLAYING,
-                    onClick = vm::togglePause,
-                )
-                PillButton(
-                    text = "Start over",
-                    icon = R.drawable.ic_restart,
-                    onClick = {
-                        if (vm.hasProgress()) {
-                            if (hud.phase == Phase.PLAYING && !hud.paused) vm.togglePause()
-                            confirmRestart = true
-                        } else {
-                            vm.startNewGame()
-                        }
-                    },
-                )
-            }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
         }
     }
 

@@ -7,7 +7,7 @@ A brick-breaker game for Android. Aim your shot, launch the ball, and smash thro
 ## How to play
 
 - **Drag to aim, tap to launch.** Before each launch a dotted line shows where the shot will go (including one wall bounce).
-- **Drag anywhere on the board to move the paddle** once the ball is moving. It follows your finger's movement, so your thumb never covers the paddle.
+- **Drag to move the paddle** once the ball is moving. The paddle sits above an empty strip marked *drag here* at the bottom of the board, so your thumb never covers it. Dragging anywhere else on the board works too — the paddle follows your finger's movement, not its position.
 - **Where the ball hits the paddle sets its angle** — the middle sends it straight up, the edges send it wide.
 - **Tough bricks** have dots: one hit per dot. They darken as they crack.
 - **Combos:** break bricks one after another without the ball touching the paddle and each one is worth more (up to ×5), with rising pitch.
@@ -35,7 +35,7 @@ After level 8 the walls come round again with every brick one hit tougher, and t
 
 ## Features
 
-- Dark look with Score / Best / Lives cards, Pause and Start over (asks first if you'd lose a game in progress).
+- Dark look with Score / Best / Lives cards. Pause and Start over are the round buttons at the top right (Start over asks first if you'd lose a game in progress), so nothing sits under the board.
 - Best score and top level are saved.
 - Sound effects synthesized in code (no audio files) and short vibration taps — both can be switched off on the home screen.
 - Pauses itself when you leave the app; the screen stays on while you play.

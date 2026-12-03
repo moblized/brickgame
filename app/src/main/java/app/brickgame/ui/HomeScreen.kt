@@ -112,7 +112,7 @@ fun HomeScreen(vm: GameViewModel, onPlay: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "Before each launch, drag left or right to aim — the dotted line shows the shot — then tap. " +
-                        "Once the ball is moving, drag anywhere on the board to slide the paddle. " +
+                        "Once the ball is moving, drag in the strip under the paddle (or anywhere on the board) to slide it. " +
                         "Where the ball hits the paddle sets its angle: the edges send it wide. " +
                         "Bricks with dots take one hit per dot. Break bricks without touching the paddle for a combo.",
                     color = Palette.Label,

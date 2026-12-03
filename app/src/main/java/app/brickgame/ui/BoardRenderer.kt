@@ -50,6 +50,27 @@ fun DrawScope.drawGame(
         }
     }
 
+    // Thumb strip under the paddle: drag here so your finger never covers the paddle.
+    val zoneTop = (e.paddleY + World.THUMB_ZONE_GAP) * s
+    if (zoneTop < size.height) {
+        drawRect(Color.White.copy(alpha = 0.025f), Offset(0f, zoneTop), Size(size.width, size.height - zoneTop))
+        drawLine(
+            Color.White.copy(alpha = 0.07f),
+            Offset(24f * s, zoneTop),
+            Offset(size.width - 24f * s, zoneTop),
+            strokeWidth = 2f * s,
+        )
+        val label = measurer.measure("‹   drag here   ›", pointsStyle)
+        drawText(
+            label,
+            topLeft = Offset(
+                (size.width - label.size.width) / 2f,
+                zoneTop + (size.height - zoneTop - label.size.height) / 2f,
+            ),
+            alpha = 0.22f,
+        )
+    }
+
     // Aim line before launch
     if (e.phase == Phase.READY && !e.paused) {
         val n = e.aimPointCount
