@@ -53,6 +53,7 @@ Speeds are in board units per second (the board is 1000 wide). All of this lives
 - Dark look with Score / Best / Lives cards. Pause and Start over are the round buttons at the top right (Start over asks first if you'd lose a game in progress), so nothing sits under the board.
 - Best score and top level are saved.
 - Sound effects synthesized in code (no audio files) and short vibration taps — both can be switched off on the home screen.
+- **Sensitivity** slider (0.5× to 2.5×) for how far the paddle moves per finger movement — and how fast the aim swings. 1× follows your finger exactly; turn it up to cover the board with less thumb travel. It's on the home screen and on the pause card, so you can tune it mid-game.
 - Pauses itself when you leave the app; the screen stays on while you play.
 - Leave mid-game and the home screen offers **Continue**.
 

@@ -220,7 +220,17 @@ private fun GameBoard(vm: GameViewModel, modifier: Modifier) {
         if (hud.paused) {
             BoardOverlay {
                 OverlayTitle("Paused")
-                OverlayLine("Tap to resume")
+                OverlayLine("Tap outside the card to resume")
+                Spacer(Modifier.height(16.dp))
+                SensitivitySetting(
+                    value = vm.sensitivity,
+                    onChange = vm::changeSensitivity,
+                    onDone = vm::saveSensitivity,
+                    modifier = Modifier.fillMaxWidth(),
+                    showHint = false,
+                )
+                Spacer(Modifier.height(12.dp))
+                PillButton("Resume", R.drawable.ic_play, onClick = vm::togglePause, primary = true)
             }
         } else {
             when (hud.phase) {

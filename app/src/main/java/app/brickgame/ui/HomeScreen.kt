@@ -105,6 +105,13 @@ fun HomeScreen(vm: GameViewModel, onPlay: () -> Unit) {
             Section {
                 SettingRow(R.drawable.ic_volume, "Sound", vm.soundOn, vm::setSound)
                 SettingRow(R.drawable.ic_vibration, "Vibration", vm.vibrationOn, vm::setVibration)
+                Spacer(Modifier.height(10.dp))
+                SensitivitySetting(
+                    value = vm.sensitivity,
+                    onChange = vm::changeSensitivity,
+                    onDone = vm::saveSensitivity,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
             Spacer(Modifier.height(16.dp))
             Section {

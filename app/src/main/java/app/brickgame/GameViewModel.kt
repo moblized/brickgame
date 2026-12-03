@@ -3,6 +3,7 @@ package app.brickgame
 import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,9 @@ class Prefs(context: Context) {
     var vibration: Boolean
         get() = sp.getBoolean("vibration", true)
         set(v) = sp.edit().putBoolean("vibration", v).apply()
+    var sensitivity: Float
+        get() = sp.getFloat("sensitivity", 1f)
+        set(v) = sp.edit().putFloat("sensitivity", v).apply()
 }
 
 class GameViewModel(app: Application) : AndroidViewModel(app) {
@@ -65,6 +69,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var soundOn by mutableStateOf(prefs.sound)
         private set
     var vibrationOn by mutableStateOf(prefs.vibration)
+        private set
+
+    /** How far the paddle (and aim) moves per finger movement: 1 = follows your finger exactly. */
+    var sensitivity by mutableFloatStateOf(prefs.sensitivity.coerceIn(MIN_SENSITIVITY, MAX_SENSITIVITY))
         private set
     var gameStarted by mutableStateOf(false)
         private set
@@ -103,7 +111,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         frameTick.longValue = frameTick.longValue + 1
     }
 
-    fun drag(dx: Float) = engine.drag(dx)
+    fun drag(dx: Float) = engine.drag(dx * sensitivity)
 
     fun tap() {
         engine.tap()
@@ -130,6 +138,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         soundOn = on
         prefs.sound = on
         if (on) sfx.play(Sound.POWER_UP)
+    }
+
+    /** Called while the slider moves; [saveSensitivity] stores it once you let go. */
+    fun changeSensitivity(value: Float) {
+        sensitivity = value.coerceIn(MIN_SENSITIVITY, MAX_SENSITIVITY)
+    }
+
+    fun saveSensitivity() {
+        prefs.sensitivity = sensitivity
     }
 
     fun setVibration(on: Boolean) {
@@ -222,5 +239,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         save()
         sfx.release()
+    }
+
+    companion object {
+        const val MIN_SENSITIVITY = 0.5f
+        const val MAX_SENSITIVITY = 2.5f
+        /** Slider stops between min and max, in 0.25 steps (0.5, 0.75 … 2.5). */
+        const val SENSITIVITY_STEPS = 7
     }
 }
