@@ -114,7 +114,9 @@ fun HomeScreen(vm: GameViewModel, onPlay: () -> Unit) {
                     "Before each launch, drag left or right to aim — the dotted line shows the shot — then tap. " +
                         "Once the ball is moving, drag in the strip under the paddle (or anywhere on the board) to slide it. " +
                         "Where the ball hits the paddle sets its angle: the edges send it wide. " +
-                        "Bricks with dots take one hit per dot. Break bricks without touching the paddle for a combo.",
+                        "Bricks with dots take one hit per dot. Break bricks without touching the paddle for a combo. " +
+                        "Each level gets harder: a faster ball, a narrower paddle and fewer power-ups. " +
+                        "From level 5 the wall creeps down — if it reaches the red line you lose a life.",
                     color = Palette.Label,
                     fontSize = 15.sp,
                     lineHeight = 21.sp,

@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextMeasurer
@@ -12,6 +13,9 @@ import androidx.compose.ui.text.drawText
 import app.brickgame.game.BrickEngine
 import app.brickgame.game.Phase
 import app.brickgame.game.World
+
+private val DangerRed = Color(0xFFFF5252)
+private const val DANGER_WARN_DISTANCE = 450f
 
 /** Draws one frame of the board. World units are scaled so the board is exactly as wide as the canvas. */
 fun DrawScope.drawGame(
@@ -68,6 +72,20 @@ fun DrawScope.drawGame(
                 zoneTop + (size.height - zoneTop - label.size.height) / 2f,
             ),
             alpha = 0.22f,
+        )
+    }
+
+    // Red line the creeping wall must not reach (level 5+); brighter as the wall gets close.
+    if (e.creeping) {
+        val gapLeft = e.dangerY - e.lowestBrickBottom()
+        val closeness = (1f - gapLeft / DANGER_WARN_DISTANCE).coerceIn(0f, 1f)
+        val y = e.dangerY * s
+        drawLine(
+            DangerRed.copy(alpha = 0.3f + 0.6f * closeness),
+            Offset(16f * s, y),
+            Offset(size.width - 16f * s, y),
+            strokeWidth = (2.5f + 2f * closeness) * s,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f * s, 12f * s)),
         )
     }
 

@@ -50,11 +50,13 @@ class Brick(
     val row: Int,
     val col: Int,
     val x: Float,
-    val y: Float,
+    var y: Float, // moves down when the wall creeps
     val w: Float,
     val h: Float,
     val maxHp: Int,
 ) {
+    /** Where the brick started; it sits [y] = this + how far the wall has crept. */
+    val baseY = y
     var hp = maxHp
     var flash = 0f
     val alive: Boolean get() = hp > 0
@@ -131,6 +133,20 @@ class BrickEngine(private val random: Random = Random.Default) {
     private var speedBonus = 0f
     internal var speedOverride = 0f
 
+    /** How far the wall has crept down this level. */
+    private var wallDrop = 0f
+
+    /** From level 5 the wall creeps down; if a brick reaches this line you lose a life. */
+    val creeping: Boolean get() = Difficulty.creepSpeed(level) > 0f
+    val dangerY: Float get() = paddleY - DANGER_GAP
+
+    /** Bottom edge of the lowest brick still standing (0 if none). */
+    fun lowestBrickBottom(): Float {
+        var lowest = 0f
+        for (b in bricks) if (b.alive && b.y + b.h > lowest) lowest = b.y + b.h
+        return lowest
+    }
+
     /** Dotted aim line: x,y pairs, [aimPointCount] of them. */
     val aimPoints = FloatArray(MAX_AIM_POINTS * 2)
     var aimPointCount = 0
@@ -139,7 +155,7 @@ class BrickEngine(private val random: Random = Random.Default) {
     val currentSpeed: Float
         get() {
             if (speedOverride > 0f) return speedOverride
-            val base = min(BASE_SPEED + (level - 1) * LEVEL_SPEEDUP, MAX_BASE_SPEED) + speedBonus
+            val base = Difficulty.ballSpeed(level) + speedBonus
             return if (slowTime > 0f) base * SLOW_FACTOR else base
         }
 
@@ -256,6 +272,7 @@ class BrickEngine(private val random: Random = Random.Default) {
                 fireTime = max(0f, fireTime - dt)
                 easePaddle(dt)
                 updateCapsules(dt)
+                if (creepWall(dt)) return
                 stepBalls(dt)
                 if (bricks.none { it.alive }) {
                     finishLevel()
@@ -314,8 +331,24 @@ class BrickEngine(private val random: Random = Random.Default) {
         }
     }
 
+    /** Moves the wall down; returns true if it reached the red line (which costs a life). */
+    private fun creepWall(dt: Float): Boolean {
+        val speed = Difficulty.creepSpeed(level)
+        if (speed <= 0f) return false
+        wallDrop += speed * dt
+        for (b in bricks) b.y = b.baseY + wallDrop
+        if (lowestBrickBottom() < dangerY) return false
+        // The wall got through: back up it goes, and a life is lost.
+        wallDrop = 0f
+        for (b in bricks) b.y = b.baseY
+        addText(World.WIDTH / 2, dangerY - 40f, "The wall got you!")
+        loseLife()
+        return true
+    }
+
     private fun easePaddle(dt: Float) {
-        val target = if (wideTime > 0f) World.PADDLE_W * WIDE_FACTOR else World.PADDLE_W
+        val base = Difficulty.paddleWidth(level)
+        val target = if (wideTime > 0f) base * WIDE_FACTOR else base
         paddleWidth += (target - paddleWidth) * min(1f, dt * 10f)
         paddleX = paddleX.coerceIn(paddleWidth / 2, World.WIDTH - paddleWidth / 2)
     }
@@ -498,11 +531,12 @@ class BrickEngine(private val random: Random = Random.Default) {
     }
 
     private fun maybeDrop(x: Float, y: Float) {
-        if (capsules.size >= MAX_CAPSULES || random.nextFloat() >= DROP_CHANCE) return
+        if (capsules.size >= MAX_CAPSULES || random.nextFloat() >= Difficulty.dropChance(level)) return
         val options = PowerUp.entries.filter { it != PowerUp.LIFE || lives < World.MAX_LIVES }
-        var roll = random.nextInt(options.sumOf { it.weight })
+        val weight = { p: PowerUp -> if (p == PowerUp.LIFE) Difficulty.lifeWeight(level) else p.weight }
+        var roll = random.nextInt(options.sumOf { weight(it) })
         val type = options.first {
-            roll -= it.weight
+            roll -= weight(it)
             roll < 0
         }
         capsules += Capsule(type, x, y)
@@ -537,7 +571,7 @@ class BrickEngine(private val random: Random = Random.Default) {
         wideTime = 0f
         slowTime = 0f
         fireTime = 0f
-        paddleWidth = World.PADDLE_W
+        paddleWidth = Difficulty.paddleWidth(level)
         paddleX = World.WIDTH / 2
         combo = 0
         balls += Ball(paddleX, 0f)
@@ -558,6 +592,7 @@ class BrickEngine(private val random: Random = Random.Default) {
 
     private fun buildBricks(rows: List<String>, extraHp: Int) {
         bricks.clear()
+        wallDrop = 0f
         rows.forEachIndexed { r, line ->
             line.forEachIndexed { c, ch ->
                 val hp = ch.digitToIntOrNull() ?: 0
@@ -643,9 +678,6 @@ class BrickEngine(private val random: Random = Random.Default) {
     companion object {
         const val MAX_AIM = 1.13f // about 65° either side
         const val AIM_PER_UNIT = 0.0035f
-        const val BASE_SPEED = 720f
-        const val LEVEL_SPEEDUP = 40f
-        const val MAX_BASE_SPEED = 1060f
         const val SPEED_PER_PADDLE = 5f
         const val MAX_SPEED_BONUS = 160f
         const val SLOW_FACTOR = 0.65f
@@ -656,7 +688,6 @@ class BrickEngine(private val random: Random = Random.Default) {
         const val MAX_STEP = 5f
         const val GRAVITY = 1400f
         const val CAPSULE_SPEED = 240f
-        const val DROP_CHANCE = 0.14f
         const val MAX_CAPSULES = 3
         const val MAX_BALLS = 8
         const val MAX_HP = 4
@@ -665,6 +696,7 @@ class BrickEngine(private val random: Random = Random.Default) {
         const val FLASH_TIME = 0.15f
         const val MAX_PARTICLES = 260
         const val MAX_TEXTS = 12
+        const val DANGER_GAP = 150f
         const val MAX_AIM_POINTS = 40
         const val AIM_LENGTH = 760f
         const val AIM_STEP = 4f

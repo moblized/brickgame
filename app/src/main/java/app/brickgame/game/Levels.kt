@@ -3,7 +3,7 @@ package app.brickgame.game
 /**
  * Brick layouts, one string per row, [World.COLS] characters wide.
  * '.' = empty, '1'..'4' = how many hits the brick takes.
- * After the last layout the levels repeat, with every brick one hit tougher per lap.
+ * After the last layout the levels repeat with tougher bricks (see [extraHp]).
  */
 object Levels {
 
@@ -89,6 +89,10 @@ object Levels {
 
     fun layout(level: Int): List<String> = layouts[(level - 1).coerceAtLeast(0) % layouts.size]
 
-    /** Extra hits added to every brick once the layouts start repeating. */
-    fun extraHp(level: Int): Int = (level - 1).coerceAtLeast(0) / layouts.size
+    /**
+     * Extra hits added to every brick once the layouts start repeating:
+     * +1 from level 9, then one more every 4 levels (bricks top out at 4 hits).
+     */
+    fun extraHp(level: Int): Int =
+        if (level <= layouts.size) 0 else 1 + (level - layouts.size - 1) / 4
 }

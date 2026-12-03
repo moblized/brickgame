@@ -48,6 +48,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.brickgame.GameViewModel
 import app.brickgame.R
+import app.brickgame.game.Difficulty
 import app.brickgame.game.Phase
 import app.brickgame.game.PowerUp
 import app.brickgame.game.World
@@ -235,6 +236,8 @@ private fun GameBoard(vm: GameViewModel, modifier: Modifier) {
                 Phase.LEVEL_CLEAR -> BoardOverlay {
                     OverlayTitle("Level ${hud.level} cleared!")
                     OverlayLine("+${engine.levelBonus} bonus", Palette.Accent)
+                    val next = Difficulty.changes(hud.level + 1)
+                    if (next.isNotEmpty()) OverlayLine("Level ${hud.level + 1}: $next")
                     Spacer(Modifier.height(18.dp))
                     PillButton("Next level", R.drawable.ic_play, onClick = vm::nextLevel, primary = true)
                 }

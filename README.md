@@ -1,6 +1,6 @@
 # Bricks
 
-A brick-breaker game for Android. Aim your shot, launch the ball, and smash through eight walls of rainbow bricks — then do it again, faster and tougher.
+A brick-breaker game for Android. Aim your shot, launch the ball, and smash through walls of rainbow bricks — each level faster, tighter and tougher than the last.
 
 **Get the game:** on your phone, open [the latest release](../../releases/latest), download the `.apk` and open it. New releases install over the old one and keep your best score and settings.
 
@@ -31,7 +31,22 @@ Active timers show above the board.
 
 1. Classic wall · 2. Pyramid · 3. Checkerboard · 4. Diamond · 5. Stripes · 6. Invader · 7. Fortress · 8. Rainbow wall
 
-After level 8 the walls come round again with every brick one hit tougher, and the ball keeps getting faster (up to a cap). The ball also speeds up a little each time it hits the paddle within a level.
+### It gets harder every level
+
+| | Level 1 | Level 5 | Level 10+ |
+| --- | --- | --- | --- |
+| Ball speed | 720 | 940 | 1215 (top) |
+| Paddle width | 220 | 188 | 148 (smallest) |
+| Power-up drop chance | 14% | 10% | 6% (from level 9) |
+| Creeping wall | — | starts | faster each level, up to level 13 |
+
+- **Creeping wall (level 5+):** the bricks slowly move down while the ball is in play. A dashed red line above the paddle glows brighter as they get close; if a brick touches it you lose a life and the wall goes back up.
+- **Tougher bricks:** after level 8 the walls come round again with every brick one hit tougher, then one more hit every 4 levels (up to 4 hits).
+- **Extra lives** drop less often as you go.
+- Within a level the ball also speeds up a little each time it hits the paddle.
+- The level-cleared card tells you what changes next.
+
+Speeds are in board units per second (the board is 1000 wide). All of this lives in `game/Difficulty.kt`, so it's easy to tune.
 
 ## Features
 
@@ -51,6 +66,7 @@ To build yourself: open the project in Android Studio, or run `./gradlew assembl
 
 - `game/BrickEngine.kt` — the whole game (physics, bricks, power-ups, scoring) in plain Kotlin, no Android code, covered by `BrickEngineTest`.
 - `game/Levels.kt` — the brick layouts as text, easy to edit: `.` empty, `1`–`4` hits.
+- `game/Difficulty.kt` — how each level ramps up (ball speed, paddle width, drops, creeping wall).
 - `ui/GameScreen.kt`, `ui/BoardRenderer.kt` — the game screen and the canvas drawing.
 - `ui/HomeScreen.kt` — title screen, settings and how-to.
 - `audio/` — sound synthesis and vibration.

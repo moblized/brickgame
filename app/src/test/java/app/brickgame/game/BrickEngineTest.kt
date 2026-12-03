@@ -245,6 +245,65 @@ class BrickEngineTest {
     }
 
     @Test
+    fun everyLevelIsAtLeastAsHardAsTheOneBefore() {
+        for (level in 2..30) {
+            val prev = level - 1
+            assertTrue(Difficulty.ballSpeed(level) >= Difficulty.ballSpeed(prev))
+            assertTrue(Difficulty.paddleWidth(level) <= Difficulty.paddleWidth(prev))
+            assertTrue(Difficulty.dropChance(level) <= Difficulty.dropChance(prev))
+            assertTrue(Difficulty.lifeWeight(level) <= Difficulty.lifeWeight(prev))
+            assertTrue(Difficulty.creepSpeed(level) >= Difficulty.creepSpeed(prev))
+            assertTrue(Levels.extraHp(level) >= Levels.extraHp(prev))
+        }
+        assertTrue(Difficulty.ballSpeed(10) > Difficulty.ballSpeed(1) * 1.5f)
+        assertTrue(Difficulty.paddleWidth(10) < World.PADDLE_W * 0.7f)
+        assertEquals(0f, Difficulty.creepSpeed(Difficulty.CREEP_START_LEVEL - 1), 0f)
+        assertTrue(Difficulty.creepSpeed(Difficulty.CREEP_START_LEVEL) > 0f)
+        assertTrue(Difficulty.changes(Difficulty.CREEP_START_LEVEL).contains("creeping"))
+        assertTrue(Difficulty.changes(2).isNotEmpty())
+    }
+
+    @Test
+    fun laterLevelsStartWithANarrowerPaddleAndFasterBall() {
+        val e = engine()
+        val speed1 = e.currentSpeed
+        e.loadLevel(6)
+        assertTrue(e.paddleWidth < World.PADDLE_W)
+        assertEquals(Difficulty.paddleWidth(6), e.paddleWidth, 0f)
+        assertTrue(e.currentSpeed > speed1)
+        assertTrue(e.creeping)
+    }
+
+    @Test
+    fun wallCreepsDownAndCostsALifeWhenItReachesTheRedLine() {
+        val e = engine()
+        e.loadLevel(Difficulty.CREEP_START_LEVEL)
+        e.loadLayout(listOf("1......")) // one brick far left, out of the ball's way
+        e.speedOverride = 1f // ball barely moves, so only the wall matters
+        e.forceAim(0f)
+        e.launch()
+        val startY = e.bricks[0].y
+        e.play(1f)
+        assertTrue(e.bricks[0].y > startY)
+        e.play(400f) { it.phase != Phase.PLAYING }
+        assertEquals(World.MAX_LIVES - 1, e.lives)
+        assertEquals(Phase.READY, e.phase)
+        assertEquals(startY, e.bricks[0].y, 0.01f) // wall pushed back up
+    }
+
+    @Test
+    fun earlyLevelsHaveNoCreepingWall() {
+        val e = engine(listOf("1......"))
+        e.speedOverride = 1f
+        e.forceAim(0f)
+        e.launch()
+        val startY = e.bricks[0].y
+        e.play(5f)
+        assertEquals(startY, e.bricks[0].y, 0f)
+        assertFalse(e.creeping)
+    }
+
+    @Test
     fun cannotPauseBeforeLaunch() {
         val e = engine()
         e.pause()
