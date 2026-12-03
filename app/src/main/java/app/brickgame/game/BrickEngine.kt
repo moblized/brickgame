@@ -6,6 +6,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -139,6 +140,22 @@ class BrickEngine(private val random: Random = Random.Default) {
     /** From level 5 the wall creeps down; if a brick reaches this line you lose a life. */
     val creeping: Boolean get() = Difficulty.creepSpeed(level) > 0f
     val dangerY: Float get() = paddleY - DANGER_GAP
+
+    val paddleShape: PaddleShape get() = Difficulty.paddleShape(level)
+
+    /** Width of the hole in the middle of a Split paddle. */
+    val splitGap: Float get() = paddleWidth * SPLIT_GAP
+
+    /** Height of the paddle's top surface at [x] (Arc droops at the ends, Chevron peaks in the middle). */
+    fun paddleSurfaceY(x: Float): Float {
+        val top = paddleY - World.PADDLE_H / 2
+        val o = ((x - paddleX) / (paddleWidth / 2)).coerceIn(-1f, 1f)
+        return when (paddleShape) {
+            PaddleShape.ARC -> top + ARC_SAG * o * o
+            PaddleShape.CHEVRON -> top - CHEVRON_RISE * (1f - abs(o))
+            PaddleShape.CLASSIC, PaddleShape.SPLIT -> top
+        }
+    }
 
     /** Bottom edge of the lowest brick still standing (0 if none). */
     fun lowestBrickBottom(): Float {
@@ -436,18 +453,38 @@ class BrickEngine(private val random: Random = Random.Default) {
     private fun collidePaddle(ball: Ball) {
         if (ball.vy <= 0f) return
         val r = World.BALL_R
-        val top = paddleY - World.PADDLE_H / 2
-        if (ball.y + r < top || ball.y > paddleY) return
         val half = paddleWidth / 2
         if (ball.x + r < paddleX - half || ball.x - r > paddleX + half) return
-        // Where it lands on the paddle sets the angle: centre = straight up, edges = up to 60°.
-        val offset = ((ball.x - paddleX) / (half + r)).coerceIn(-1f, 1f)
-        val angle = offset * MAX_BOUNCE
+        val surface = paddleSurfaceY(ball.x)
+        if (ball.y + r < surface || ball.y > paddleY) return
+        val shape = paddleShape
+        if (shape == PaddleShape.SPLIT && abs(ball.x - paddleX) < splitGap / 2) return // straight through the gap
         speedBonus = min(speedBonus + SPEED_PER_PADDLE, MAX_SPEED_BONUS)
         val speed = currentSpeed
-        ball.vx = speed * sin(angle)
-        ball.vy = -speed * cos(angle)
-        ball.y = top - r - 0.5f
+        if (shape == PaddleShape.CHEVRON) {
+            // Each side is a tilted mirror: the bounce depends on how the ball came in, not just where it lands.
+            val side = if (ball.x >= paddleX) 1f else -1f
+            val nx = side * sin(CHEVRON_TILT)
+            val ny = -cos(CHEVRON_TILT)
+            val dot = ball.vx * nx + ball.vy * ny
+            ball.vx -= 2f * dot * nx
+            ball.vy -= 2f * dot * ny
+            if (ball.vy > -speed * MIN_VERTICAL) ball.vy = -speed * MIN_VERTICAL
+            val len = hypot(ball.vx, ball.vy)
+            ball.vx *= speed / len
+            ball.vy *= speed / len
+        } else {
+            // Where it lands sets the angle: centre = straight up, edges = up to 60° (Arc: sharper, up to ~72°).
+            val offset = ((ball.x - paddleX) / (half + r)).coerceIn(-1f, 1f)
+            val angle = if (shape == PaddleShape.ARC) {
+                (if (offset < 0f) -1f else 1f) * abs(offset).pow(ARC_CURVE) * ARC_MAX_BOUNCE
+            } else {
+                offset * MAX_BOUNCE
+            }
+            ball.vx = speed * sin(angle)
+            ball.vy = -speed * cos(angle)
+        }
+        ball.y = surface - r - 0.5f
         combo = 0
         emit(GameEvent.PADDLE)
     }
@@ -585,7 +622,7 @@ class BrickEngine(private val random: Random = Random.Default) {
     private fun seatBall() {
         val b = balls.firstOrNull() ?: return
         b.x = paddleX
-        b.y = paddleY - World.PADDLE_H / 2 - World.BALL_R - 1f
+        b.y = paddleSurfaceY(paddleX) - World.BALL_R - 1f
         b.vx = 0f
         b.vy = 0f
     }
@@ -697,6 +734,12 @@ class BrickEngine(private val random: Random = Random.Default) {
         const val MAX_PARTICLES = 260
         const val MAX_TEXTS = 12
         const val DANGER_GAP = 150f
+        const val ARC_SAG = 14f
+        const val ARC_CURVE = 0.65f
+        const val ARC_MAX_BOUNCE = 1.25f // about 72°
+        const val CHEVRON_RISE = 16f
+        const val CHEVRON_TILT = 0.35f // each face leans 20°
+        const val SPLIT_GAP = 0.26f
         const val MAX_AIM_POINTS = 40
         const val AIM_LENGTH = 760f
         const val AIM_STEP = 4f

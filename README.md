@@ -39,7 +39,9 @@ Active timers show above the board.
 | Paddle width | 220 | 188 | 148 (smallest) |
 | Power-up drop chance | 14% | 10% | 6% (from level 9) |
 | Creeping wall | — | starts | faster each level, up to level 13 |
+| Paddle shape | Classic | Arc | Chevron, then Arc / Split / Chevron take turns |
 
+- **Paddle shapes:** Classic (levels 1–3) → **Arc** (4–6): curved, its edges fling the ball out at sharper angles → **Split** (7–9): two halves with a gap in the middle the ball can fall straight through → **Chevron** (10): a pointed top where each side bounces the ball like a mirror, so the angle depends on how the ball came in. From level 11 the hard shapes take turns. The current shape shows above the board.
 - **Creeping wall (level 5+):** the bricks slowly move down while the ball is in play. A dashed red line above the paddle glows brighter as they get close; if a brick touches it you lose a life and the wall goes back up.
 - **Tougher bricks:** after level 8 the walls come round again with every brick one hit tougher, then one more hit every 4 levels (up to 4 hits).
 - **Extra lives** drop less often as you go.

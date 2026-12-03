@@ -123,7 +123,9 @@ fun HomeScreen(vm: GameViewModel, onPlay: () -> Unit) {
                         "Where the ball hits the paddle sets its angle: the edges send it wide. " +
                         "Bricks with dots take one hit per dot. Break bricks without touching the paddle for a combo. " +
                         "Each level gets harder: a faster ball, a narrower paddle and fewer power-ups. " +
-                        "From level 5 the wall creeps down — if it reaches the red line you lose a life.",
+                        "From level 5 the wall creeps down — if it reaches the red line you lose a life. " +
+                        "The paddle changes shape too: Arc from level 4 (sharper angles), Split from level 7 " +
+                        "(a gap in the middle) and Chevron from level 10 (bounces like a mirror off each side).",
                     color = Palette.Label,
                     fontSize = 15.sp,
                     lineHeight = 21.sp,

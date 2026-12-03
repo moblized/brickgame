@@ -303,6 +303,87 @@ class BrickEngineTest {
         assertFalse(e.creeping)
     }
 
+    /** A launched game on [level] with one brick far out of the way. */
+    private fun shapeEngine(level: Int): BrickEngine {
+        val e = engine()
+        e.loadLevel(level)
+        e.loadLayout(listOf("1......"))
+        e.launch()
+        return e
+    }
+
+    /** Puts the ball just above the paddle at [bx], falling straight down, and runs one frame. */
+    private fun BrickEngine.dropOnPaddleAt(bx: Float): Ball {
+        val ball = balls[0]
+        ball.x = bx
+        ball.y = paddleSurfaceY(bx) - World.BALL_R - 2f
+        ball.vx = 0f
+        ball.vy = 700f
+        update(1f / 60f)
+        return ball
+    }
+
+    @Test
+    fun paddleShapeChangesAsLevelsGetHarder() {
+        assertEquals(PaddleShape.CLASSIC, Difficulty.paddleShape(1))
+        assertEquals(PaddleShape.CLASSIC, Difficulty.paddleShape(3))
+        assertEquals(PaddleShape.ARC, Difficulty.paddleShape(4))
+        assertEquals(PaddleShape.SPLIT, Difficulty.paddleShape(7))
+        assertEquals(PaddleShape.CHEVRON, Difficulty.paddleShape(10))
+        assertTrue((11..40).all { Difficulty.paddleShape(it) != PaddleShape.CLASSIC })
+        assertTrue(Difficulty.changes(4).contains("Arc"))
+        assertTrue(Difficulty.changes(7).contains("Split"))
+        assertEquals(PaddleShape.SPLIT, shapeEngine(7).paddleShape)
+    }
+
+    @Test
+    fun splitPaddleLetsTheBallFallThroughTheGap() {
+        val e = shapeEngine(7)
+        val ball = e.dropOnPaddleAt(e.paddleX)
+        assertTrue(ball.vy > 0f)
+        e.play(1f) { it.phase != Phase.PLAYING }
+        assertEquals(World.MAX_LIVES - 1, e.lives)
+    }
+
+    @Test
+    fun splitPaddleHalvesStillBounce() {
+        val e = shapeEngine(7)
+        val ball = e.dropOnPaddleAt(e.paddleX + e.paddleWidth * 0.35f)
+        assertTrue(ball.vy < 0f)
+        assertTrue(ball.vx > 0f)
+    }
+
+    @Test
+    fun chevronBouncesLikeAMirrorOffEachSide() {
+        val right = shapeEngine(10).let { it.dropOnPaddleAt(it.paddleX + it.paddleWidth / 4) }
+        assertTrue(right.vy < 0f)
+        assertTrue(right.vx > 0f)
+        val left = shapeEngine(10).let { it.dropOnPaddleAt(it.paddleX - it.paddleWidth / 4) }
+        assertTrue(left.vy < 0f)
+        assertTrue(left.vx < 0f)
+    }
+
+    @Test
+    fun arcEdgesThrowTheBallWiderThanTheClassicPaddle() {
+        fun angleAt(level: Int): Float {
+            val e = shapeEngine(level)
+            val ball = e.dropOnPaddleAt(e.paddleX + e.paddleWidth / 4)
+            assertTrue(ball.vy < 0f)
+            return kotlin.math.atan2(abs(ball.vx), -ball.vy)
+        }
+        assertTrue(angleAt(4) > angleAt(1) * 1.3f)
+    }
+
+    @Test
+    fun ballSitsOnEveryPaddleShapeBeforeLaunch() {
+        for (level in listOf(1, 4, 7, 10)) {
+            val e = engine()
+            e.loadLevel(level)
+            val ball = e.balls[0]
+            assertEquals(e.paddleSurfaceY(e.paddleX) - World.BALL_R - 1f, ball.y, 0.01f)
+        }
+    }
+
     @Test
     fun cannotPauseBeforeLaunch() {
         val e = engine()

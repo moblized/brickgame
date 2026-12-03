@@ -3,6 +3,14 @@ package app.brickgame.game
 import kotlin.math.max
 import kotlin.math.min
 
+/** The paddle changes shape as the game gets harder. */
+enum class PaddleShape(val label: String, val description: String) {
+    CLASSIC("Classic", "a flat bar"),
+    ARC("Arc", "its curved edges fling the ball out at sharper angles"),
+    SPLIT("Split", "two halves with a gap in the middle that the ball can fall through"),
+    CHEVRON("Chevron", "a pointed top, each side bouncing the ball like a mirror"),
+}
+
 /**
  * How hard each level is. Everything ramps up with the level number:
  * - the ball starts faster (until level 10)
@@ -10,6 +18,7 @@ import kotlin.math.min
  * - power-ups drop less often, and extra lives get rarer
  * - from level 5 the brick wall creeps down, faster each level; if it reaches the red line you lose a life
  * - after the 8 layouts the walls repeat with tougher bricks (see [Levels.extraHp])
+ * - the paddle changes shape: Classic (1–3), Arc (4–6), Split (7–9), Chevron (10), then the hard shapes take turns
  */
 object Difficulty {
     const val BASE_SPEED = 720f
@@ -31,6 +40,15 @@ object Difficulty {
     /** How likely an extra life is among the power-ups (others keep their own weights). */
     fun lifeWeight(level: Int): Int = max(12 - (level - 1), 3)
 
+    fun paddleShape(level: Int): PaddleShape = when {
+        level <= 3 -> PaddleShape.CLASSIC
+        level <= 6 -> PaddleShape.ARC
+        level <= 9 -> PaddleShape.SPLIT
+        else -> LATE_SHAPES[(level - 10) % LATE_SHAPES.size]
+    }
+
+    private val LATE_SHAPES = listOf(PaddleShape.CHEVRON, PaddleShape.ARC, PaddleShape.SPLIT)
+
     /** How fast the brick wall moves down, world units per second (0 = it stays put). */
     fun creepSpeed(level: Int): Float =
         if (level < CREEP_START_LEVEL) 0f else min(4f + (level - CREEP_START_LEVEL), MAX_CREEP)
@@ -39,6 +57,8 @@ object Difficulty {
     fun changes(level: Int): String {
         val prev = level - 1
         val notes = buildList {
+            val shape = paddleShape(level)
+            if (shape != paddleShape(prev)) add("New paddle: ${shape.label} — ${shape.description}.")
             if (level == CREEP_START_LEVEL) {
                 add("The wall starts creeping down. Don't let it reach the red line!")
             } else if (creepSpeed(level) > creepSpeed(prev)) {

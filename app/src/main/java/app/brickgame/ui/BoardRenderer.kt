@@ -4,18 +4,72 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import app.brickgame.game.BrickEngine
+import app.brickgame.game.PaddleShape
 import app.brickgame.game.Phase
 import app.brickgame.game.World
 
 private val DangerRed = Color(0xFFFF5252)
 private const val DANGER_WARN_DISTANCE = 450f
+
+/** The paddle in its current shape; [grow] (world units) fattens it for the Wide glow. */
+private fun DrawScope.drawPaddle(e: BrickEngine, s: Float, color: Color, grow: Float) {
+    val half = e.paddleWidth / 2
+    val h = World.PADDLE_H
+    val cx = e.paddleX
+    val cy = e.paddleY
+    when (e.paddleShape) {
+        PaddleShape.CLASSIC -> drawRoundRect(
+            color,
+            Offset((cx - half - grow) * s, (cy - h / 2 - grow) * s),
+            Size((half * 2 + grow * 2) * s, (h + grow * 2) * s),
+            CornerRadius((h / 2 + grow) * s),
+        )
+        PaddleShape.SPLIT -> {
+            val segment = half - e.splitGap / 2
+            for (left in floatArrayOf(cx - half, cx + e.splitGap / 2)) {
+                drawRoundRect(
+                    color,
+                    Offset((left - grow) * s, (cy - h / 2 - grow) * s),
+                    Size((segment + grow * 2) * s, (h + grow * 2) * s),
+                    CornerRadius((h / 2 + grow) * s),
+                )
+            }
+        }
+        PaddleShape.ARC, PaddleShape.CHEVRON -> {
+            // A thick rounded stroke along the paddle's centre line, which follows its top surface.
+            val x0 = cx - half + h / 2
+            val x1 = cx + half - h / 2
+            val edge = (x1 - cx) / half
+            val path = Path()
+            if (e.paddleShape == PaddleShape.ARC) {
+                val endY = cy + BrickEngine.ARC_SAG * edge * edge
+                path.moveTo(x0 * s, endY * s)
+                path.quadraticTo(cx * s, (2 * cy - endY) * s, x1 * s, endY * s)
+            } else {
+                val endY = cy - BrickEngine.CHEVRON_RISE * (1f - edge)
+                path.moveTo(x0 * s, endY * s)
+                path.lineTo(cx * s, (cy - BrickEngine.CHEVRON_RISE) * s)
+                path.lineTo(x1 * s, endY * s)
+            }
+            drawPath(
+                path,
+                color,
+                style = Stroke(width = (h + grow * 2) * s, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
+    }
+}
 
 /** Draws one frame of the board. World units are scaled so the board is exactly as wide as the canvas. */
 fun DrawScope.drawGame(
@@ -130,20 +184,9 @@ fun DrawScope.drawGame(
         drawText(label, topLeft = Offset(c.x * s - label.size.width / 2f, c.y * s - label.size.height / 2f))
     }
 
-    // Paddle
-    val pw = e.paddleWidth * s
-    val ph = World.PADDLE_H * s
-    val ptl = Offset(e.paddleX * s - pw / 2, e.paddleY * s - ph / 2)
-    if (e.wideTime > 0f) {
-        val g = 6f * s
-        drawRoundRect(
-            Palette.Paddle.copy(alpha = 0.25f),
-            Offset(ptl.x - g, ptl.y - g),
-            Size(pw + g * 2, ph + g * 2),
-            CornerRadius(ph / 2 + g),
-        )
-    }
-    drawRoundRect(Palette.Paddle, ptl, Size(pw, ph), CornerRadius(ph / 2))
+    // Paddle (its shape changes as the levels get harder)
+    if (e.wideTime > 0f) drawPaddle(e, s, Palette.Paddle.copy(alpha = 0.25f), grow = 6f)
+    drawPaddle(e, s, Palette.Paddle, grow = 0f)
 
     // Balls
     val fire = e.fireTime > 0f

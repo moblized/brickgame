@@ -163,7 +163,12 @@ private fun InfoRow(level: Int, wide: Int, slow: Int, fire: Int) {
             .height(48.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Level $level", color = Palette.Label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            "Level $level · ${Difficulty.paddleShape(level).label} paddle",
+            color = Palette.Label,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
         Spacer(Modifier.weight(1f))
         if (wide > 0) EffectChip(PowerUp.WIDE, wide)
         if (slow > 0) EffectChip(PowerUp.SLOW, slow)
